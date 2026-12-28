@@ -1,0 +1,612 @@
+<!doctype html> <meta charset="utf-8" /><meta
+  name="viewport"
+  content="width=device-width, initial-scale=1"
+/>
+<title>Cutline • Local clip editor</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: #101112;
+    color: #f8f8f4;
+    font:
+      15px Arial,
+      sans-serif;
+    --lime: #d0ff63;
+    --line: #353739;
+  }
+  header,
+  section,
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  header {
+    padding: 21px 6%;
+    border-bottom: 1px solid var(--line);
+  }
+  strong {
+    font-size: 23px;
+    letter-spacing: -1px;
+  }
+  i {
+    display: inline-block;
+    width: 10px;
+    height: 20px;
+    transform: skew(-22deg);
+    background: var(--lime);
+    box-shadow: 13px 0 var(--lime);
+    margin-right: 23px;
+  }
+  small,
+  p {
+    color: #aaadb1;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  small {
+    font-family: monospace;
+  }
+  b {
+    color: var(--lime);
+  }
+  main {
+    max-width: 984px;
+    margin: 4vh auto;
+    padding: 0 24px;
+  }
+  section {
+    align-items: stretch;
+    gap: 4vw;
+  }
+  article {
+    flex: 1;
+    padding: 12px 0;
+  }
+  h1 {
+    font-size: clamp(36px, 4vw, 55px);
+    letter-spacing: -0.055em;
+    margin: 12px 0;
+  }
+  h3 {
+    font-size: 15px;
+    margin: 25px 0 12px;
+  }
+  button,
+  input,
+  select,
+  a {
+    font: inherit;
+    color: inherit;
+    background: #1c1e20;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 13px;
+    min-width: 0;
+  }
+  button,
+  select,
+  a {
+    cursor: pointer;
+  }
+  button:hover,
+  a:hover {
+    border-color: var(--lime);
+  }
+  button:disabled,
+  fieldset:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  input,
+  select {
+    width: 100%;
+  }
+  label {
+    flex: 1;
+    color: #bbb;
+    font-size: 13px;
+  }
+  label input,
+  label select {
+    display: block;
+    color: white;
+    margin-top: 8px;
+    font-size: 15px;
+  }
+  #pick {
+    width: 100%;
+    border: 1px dashed #64676a;
+    padding: 20px;
+    overflow-wrap: anywhere;
+    margin-bottom: 10px;
+  }
+  #pick b {
+    font-size: 22px;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+  #go,
+  a {
+    background: var(--lime);
+    color: #101210;
+    font-weight: bold;
+    text-decoration: none;
+    text-align: center;
+    flex: 1;
+  }
+  #actions {
+    margin-top: 22px;
+  }
+  aside {
+    width: min(36vw, 360px);
+    align-self: center;
+    text-align: center;
+  }
+  canvas {
+    width: 100%;
+    border-radius: 22px;
+    display: block;
+  }
+  figure {
+    position: relative;
+    margin: 0;
+  }
+  figure small {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    padding: 5px 10px;
+    background: #111b;
+    color: white;
+    border-radius: 20px;
+  }
+  #seek {
+    accent-color: var(--lime);
+    padding: 0;
+    margin: 16px 0;
+  }
+  #note {
+    min-height: 40px;
+  }
+  #sample {
+    background: transparent;
+    color: var(--lime);
+    border: 0;
+    padding: 0;
+    font-size: 13px;
+  }
+  video {
+    display: none;
+  }
+  @media (max-width: 720px) {
+    section {
+      flex-direction: column;
+    }
+    aside {
+      width: 80%;
+      order: -1;
+      max-width: 230px;
+    }
+    main {
+      margin: 20px auto;
+    }
+    header small {
+      font-size: 10px;
+    }
+  }
+</style>
+<header>
+  <strong><i></i>Cutline</strong
+  ><small><b>●</b> Local processing &nbsp; / &nbsp; BETA 01</small>
+</header>
+<main>
+  <section>
+    <article>
+      <small><b>01 &nbsp; / &nbsp; CLIP STUDIO</b></small>
+      <h1>Make a short<span style="color: var(--lime)">.</span></h1>
+      <p>
+        Choose a moment. Get a vertical clip with automatic zooms, a title and a
+        progress bar. Your file stays on this device.
+      </p>
+      <fieldset id="controls">
+        <div class="row">
+          <h3>Source video</h3>
+          <button id="sample">Use demo ↺</button>
+        </div>
+        <input hidden type="file" id="file" accept="video/*" /><button
+          id="pick"
+        >
+          <b>↑</b> Choose or drop a video
+        </button>
+        <div class="row">
+          <input
+            id="url"
+            type="url"
+            placeholder="Or paste a direct video URL"
+            aria-label="Video URL"
+          /><button id="load">Load ↗</button>
+        </div>
+        <p>
+          MP4 or WebM. Links must allow cross-site access. For YouTube, select a
+          video file you own.
+        </p>
+        <h3>Clip settings</h3>
+        <div class="row">
+          <label
+            >Start (seconds)<input
+              id="start"
+              type="number"
+              min="0"
+              step="0.1"
+              value="0" /></label
+          ><label
+            >Length (1–60 s)<input
+              id="len"
+              type="number"
+              min="1"
+              max="60"
+              value="8" /></label
+          ><label
+            >Framing<select id="fit">
+              <option>Fill</option>
+              <option>Fit all</option>
+            </select></label
+          >
+        </div>
+        <h3>Opening title</h3>
+        <input
+          id="titleText"
+          maxlength="64"
+          value="Beyond the ridge"
+          placeholder="Optional title"
+        />
+      </fieldset>
+      <div class="row" id="actions">
+        <button id="play">▶ Preview</button
+        ><button id="go">Export clip ↓</button>
+      </div>
+      <p id="note" role="status">
+        Demo ready. Export runs in real time. Keep this tab visible.
+      </p>
+      <a hidden id="save" download="Cutline.webm">Save finished clip ↓</a>
+    </article>
+    <aside>
+      <figure>
+        <canvas id="screenCanvas" width="720" height="1280"></canvas
+        ><small id="badge">DEMO</small>
+      </figure>
+      <input
+        id="seek"
+        type="range"
+        min="0"
+        max="8"
+        step=".01"
+        value="0"
+        aria-label="Clip position"
+      />
+      <div class="row">
+        <small id="time">0.0 / 8.0 s</small><small>9:16 • 720p</small>
+      </div>
+    </aside>
+  </section>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id),
+    c = $("screenCanvas"),
+    g = c.getContext("2d"),
+    v = document.createElement("video"),
+    note = $("note"),
+    seek = $("seek"),
+    start = $("start"),
+    len = $("len"),
+    play = $("play"),
+    go = $("go"),
+    save = $("save");
+  v.crossOrigin = "anonymous";
+  v.playsInline = true;
+  document.body.append(v);
+  let demo = true,
+    duration = 8,
+    active = false,
+    rec,
+    ctx,
+    dest,
+    local,
+    ready = true,
+    begin,
+    frame,
+    stream;
+  const sky = document.createElement("canvas");
+  sky.width = 900;
+  sky.height = 1400;
+  const s = sky.getContext("2d"),
+    grad = s.createLinearGradient(0, 0, 0, 1020);
+  ["#293467", "#ad6993", "#ff9266", "#ffdb92"].forEach((x, i) =>
+    grad.addColorStop(i / 3, x),
+  );
+  s.fillStyle = grad;
+  s.fillRect(0, 0, 900, 1400);
+  s.fillStyle = "#fff4bf";
+  s.beginPath();
+  s.arc(450, 564, 157, 0, 7);
+  s.fill();
+  for (let j = 0; j < 6; j++) {
+    s.fillStyle = [
+      "#e68165",
+      "#c35a59",
+      "#923f59",
+      "#582e51",
+      "#322443",
+      "#161830",
+    ][j];
+    s.beginPath();
+    s.moveTo(0, 1400);
+    for (let x = 0; x <= 900; x++) {
+      let y =
+        630 +
+        105 * j +
+        Math.sin(x / 135 + j * 5) * 85 +
+        Math.cos(x / 49 + j) * 25 +
+        Math.sin(x / 16) * 7 +
+        Math.random() * 5;
+      s.lineTo(x, y);
+      if (j >= 3 && Math.random() < 0.23) {
+        let h = Math.random() * (j - 2) * 28;
+        s.lineTo(x - 6, y);
+        s.lineTo(x, y - h);
+        s.lineTo(x + 6, y);
+      }
+    }
+    s.lineTo(900, 1400);
+    s.fill();
+  }
+  let pixels = s.getImageData(0, 0, 900, 1400);
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    let n = Math.random() * 17 - 8;
+    for (let k = 0; k < 3; k++) pixels.data[i + k] += n;
+  }
+  s.putImageData(pixels, 0, 0);
+  function draw(t) {
+    if (!ready) return;
+    let a = demo ? sky : v,
+      w = demo ? 900 : v.videoWidth,
+      h = demo ? 1400 : v.videoHeight,
+      z = Math.max(720 / w, 1280 / h),
+      p = t / duration;
+    function paint(r) {
+      g.drawImage(a, (720 - w * r) / 2, (1280 - h * r) / 2, w * r, h * r);
+    }
+    if ($("fit").selectedIndex) {
+      g.save();
+      g.filter = "blur(24px) brightness(50%)";
+      paint(z * 1.14);
+      g.restore();
+      paint(Math.min(720 / w, 1280 / h));
+    } else paint(z * (1 + 0.06 * p + 0.045 * (1 - Math.cos(t * 1.4))));
+    if (demo) {
+      g.strokeStyle = "#382645";
+      g.lineWidth = 4;
+      for (let i = 0; i < 5; i++) {
+        let x = 160 + 48 * i + t * 34,
+          y = 370 + i * 16 + 20 * Math.sin(i * 2);
+        g.beginPath();
+        g.moveTo(x - 14, y + Math.sin(t * 5 + i) * 8);
+        g.lineTo(x, y + 6);
+        g.lineTo(x + 14, y + Math.sin(t * 5 + i) * 8);
+        g.stroke();
+      }
+    }
+    let title = $("titleText").value.trim().toUpperCase();
+    if (title && t < 4) {
+      g.save();
+      g.globalAlpha = Math.min(1, (4 - t) * 3);
+      g.font = "900 74px Arial";
+      g.textAlign = "center";
+      g.fillStyle = "white";
+      g.shadowColor = "#0009";
+      g.shadowBlur = 14;
+      let lines = [""];
+      for (let word of title.split(/\s+/)) {
+        let i = lines.length - 1;
+        if (lines[i] && g.measureText(lines[i] + word).width > 595)
+          lines.push(word);
+        else lines[i] += (lines[i] ? " " : "") + word;
+      }
+      lines.forEach((l, i) =>
+        g.fillText(l, 360, 987 - 76 * (lines.length - i - 1), 620),
+      );
+      g.fillStyle = "#d0ff63";
+      g.fillRect(310, 1020, 100, 9);
+      g.restore();
+    }
+    g.fillStyle = "#d0ff63";
+    g.fillRect(0, 1268, 720 * p, 12);
+    seek.value = t;
+    $("time").textContent = t.toFixed(1) + " / " + duration.toFixed(1) + " s";
+  }
+  function reset() {
+    save.hidden = true;
+    duration = Math.min(
+      60,
+      Math.max(1, +len.value),
+      demo ? 60 : v.duration - +start.value,
+    );
+    ready = duration > 0 && +start.value >= 0 && !!len.value && !!start.value;
+    go.disabled = play.disabled = seek.disabled = !ready;
+    if (!ready) {
+      note.textContent = "Choose a start within the video and enter a length.";
+      return;
+    }
+    seek.max = duration;
+    seek.value = 0;
+    if (!demo) v.currentTime = +start.value;
+    draw(0);
+    note.textContent =
+      (demo ? "Demo" : v.duration.toFixed(1) + " s source") +
+      " • " +
+      duration.toFixed(1) +
+      " s clip. Keep this tab visible during export.";
+  }
+  v.onseeked = () => {
+    if (!active) draw(+seek.value);
+  };
+  seek.oninput = () => {
+    if (demo) draw(+seek.value);
+    else v.currentTime = +start.value + +seek.value;
+  };
+  for (let e of [start, len, $("fit"), $("titleText")]) e.oninput = reset;
+  function source(f) {
+    if (active) return;
+    if (local) URL.revokeObjectURL(local);
+    demo = !f;
+    start.value = 0;
+    start.disabled = demo;
+    save.hidden = true;
+    if (demo) {
+      v.removeAttribute("src");
+      v.load();
+      $("badge").textContent = "DEMO";
+      $("pick").textContent = "↑ Choose or drop a video";
+      len.value = 8;
+      $("titleText").value = "Beyond the ridge";
+      reset();
+      return;
+    }
+    ready = false;
+    go.disabled = play.disabled = seek.disabled = true;
+    note.textContent = "Opening video…";
+    $("badge").textContent = "LOADING";
+    g.clearRect(0, 0, 720, 1280);
+    v.onloadeddata = () => {
+      if (demo) return;
+      if (!Number.isFinite(v.duration)) {
+        v.onerror();
+        return;
+      }
+      $("pick").textContent = f.name || "Change video";
+      $("badge").textContent = "PREVIEW";
+      len.value = Math.min(15, Math.ceil(v.duration));
+      $("titleText").value = "";
+      reset();
+    };
+    v.onerror = () => {
+      if (!demo) {
+        note.textContent =
+          "Cannot read this video. Try a local MP4 or WebM, or a direct URL with cross-site access.";
+        $("badge").textContent = "UNAVAILABLE";
+      }
+    };
+    v.src = typeof f === "string" ? f : (local = URL.createObjectURL(f));
+  }
+  $("sample").onclick = () => source(null);
+  $("pick").onclick = () => $("file").click();
+  $("file").onchange = (e) => {
+    if (e.target.files[0]) source(e.target.files[0]);
+    e.target.value = "";
+  };
+  document.ondragover = (e) => e.preventDefault();
+  document.ondrop = (e) => {
+    e.preventDefault();
+    if (e.dataTransfer.files[0]) source(e.dataTransfer.files[0]);
+  };
+  $("load").onclick = () => {
+    let u = $("url").value.trim();
+    if (!/^https?:\/\//i.test(u) || /youtube\.com|youtu\.be/i.test(u))
+      note.textContent =
+        "Use a direct video URL. YouTube pages and channels cannot be edited here.";
+    else source(u);
+  };
+  function stop() {
+    active = false;
+    cancelAnimationFrame(frame);
+    v.pause();
+    if (rec?.state === "recording") rec.stop();
+    stream?.getVideoTracks().forEach((x) => x.stop());
+    $("controls").disabled = seek.disabled = go.disabled = false;
+    play.textContent = "▶ Preview";
+    note.textContent = "Ready to preview or export.";
+  }
+  async function run(exporting) {
+    if (active) {
+      stop();
+      return;
+    }
+    active = true;
+    go.disabled = seek.disabled = $("controls").disabled = true;
+    play.textContent = "■ Stop";
+    save.hidden = true;
+    try {
+      if (!demo) {
+        if (!ctx) {
+          ctx = new AudioContext();
+          dest = ctx.createMediaStreamDestination();
+          let src = ctx.createMediaElementSource(v);
+          src.connect(dest);
+          src.connect(ctx.destination);
+        }
+        await ctx.resume();
+        v.currentTime = +start.value;
+        if (v.seeking)
+          await new Promise((r) =>
+            v.addEventListener("seeked", r, { once: true }),
+          );
+        if (!active) return;
+      }
+      draw(0);
+      if (exporting) {
+        stream = c.captureStream(30);
+        if (!demo) stream.addTrack(dest.stream.getAudioTracks()[0]);
+        let chunks = [],
+          r = (rec = new MediaRecorder(stream, {
+            mimeType: "video/webm",
+            videoBitsPerSecond: 4500000,
+          }));
+        r.ondataavailable = (e) => chunks.push(e.data);
+        r.onstop = () => {
+          if (!chunks.length) return;
+          URL.revokeObjectURL(save.href);
+          save.href = URL.createObjectURL(
+            new Blob(chunks, { type: "video/webm" }),
+          );
+          save.hidden = false;
+          note.textContent = "Export complete. Save your WebM below.";
+          save.click();
+        };
+        r.start();
+      }
+      if (!demo) await v.play();
+      begin = performance.now();
+      note.textContent = exporting
+        ? "Exporting in real time… Keep this tab visible."
+        : "Playing preview…";
+      function tick() {
+        if (!active) return;
+        let t = demo
+          ? (performance.now() - begin) / 1000
+          : v.currentTime - start.value;
+        draw(Math.min(duration, Math.max(0, t)));
+        if (t >= duration || (!demo && v.ended)) stop();
+        else frame = requestAnimationFrame(tick);
+      }
+      tick();
+    } catch (e) {
+      stop();
+      note.textContent =
+        "Playback or export failed. Try Chrome or Edge. " + e.message;
+    }
+  }
+  play.onclick = () => run(false);
+  go.onclick = () => run(true);
+  source(null);
+</script>
